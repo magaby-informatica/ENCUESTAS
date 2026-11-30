@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.titulo }}{% endblock %}
+{% block content %}
+<style>
+    body .container { max-width:none !important; width:98% !important; margin:16px auto !important; padding:22px 26px !important; }
+    .j-lista { list-style:none; padding:0; margin:14px 0 0 0; }
+    .j-lista li { margin-bottom:8px; }
+    .j-lista a { display:flex; align-items:center; gap:14px; padding:12px 14px; background:#f2f4f7; border:1px solid #dde3ea;
+                 border-radius:8px; text-decoration:none; color:#222; }
+    .j-lista a:hover { background:#e8f0fe; border-color:#1a4f7a; }
+    .j-num { background:#1a4f7a; color:#fff; font-weight:bold; border-radius:6px; min-width:64px; padding:6px 8px; text-align:center; font-size:13px; }
+    .j-nombre { flex:1; font-size:14px; font-weight:bold; color:#1a4f7a; }
+    .j-meta { font-size:12px; color:#555; text-align:right; white-space:nowrap; }
+    .j-total { background:#34a853; color:#fff; border-radius:12px; padding:2px 10px; font-size:12px; font-weight:bold; }
+    .j-total.cero { background:#999; }
+    .tabla-scroll { overflow-x:auto; margin-top:14px; }
+    .tabla-scroll table { width:100%; min-width:1000px; margin-top:0; font-size:14px; }
+    .tabla-scroll th, .tabla-scroll td { padding:11px 12px; }
+    .tabla-scroll th { font-size:12.5px; line-height:1.3; vertical-align:bottom; }
+    .tabla-scroll th.preg { min-width:120px; }
+    .tabla-scroll td.nowrap { white-space:nowrap; }
+    .tabla-scroll td.c, .tabla-scroll th.c { text-align:center; }
+    .tabla-scroll tbody tr:nth-child(even) td { background:#f8fafc; }
+    .r-no { color:#c5221f; font-weight:bold; }
+    .r-si { color:#188038; font-weight:bold; }
+    .r-op { color:#1a4f7a; font-weight:bold; font-size:15px; }
+    details.leyenda { margin-top:14px; font-size:13px; }
+    details.leyenda summary { cursor:pointer; color:#1a4f7a; font-weight:bold; }
+    details.leyenda ol { margin:8px 0 0 0; padding-left:20px; }
+    details.leyenda li { margin-bottom:6px; }
+</style>
+
+<h1>{{ cfg.titulo }}</h1>
+
+{% if vista == 'lista' %}
+<p style="font-size:14px; color:#555;">Toque una jornada para ver sus respuestas.</p>
+<ul class="j-lista">
+    {% for j in jornadas %}
+    <li>
+        <a href="{{ url_for(cfg.endpoint, jornada=j.ID_JORNADA) }}">
+            <span class="j-num">Jornada {{ j.NUM_JORNADA }}</span>
+            <span class="j-nombre">{{ j.NOMBRE or '-' }}</span>
+            <span class="j-meta">{{ j.FECHA or '' }}<br>{{ j.ESTADO or '' }}</span>
+            <span class="j-total {{ 'cero' if not j.TOTAL }}">{{ j.TOTAL }} resp.</span>
+        </a>
+    </li>
+    {% endfor %}
+    {% if total_sin %}
+    <li>
+        <a href="{{ url_for(cfg.endpoint, jornada='sin') }}">
+            <span class="j-num">-</span>
+            <span class="j-nombre">Sin jornada asignada</span>
+            <span class="j-meta"></span>
+            <span class="j-total">{{ total_sin }} resp.</span>
+        </a>
+    </li>
+    {% endif %}
+</ul>
+{% if not jornadas and not total_sin %}
+<p>Aún no hay jornadas con esta encuesta.</p>
+{% endif %}
+
+{% else %}
+<p><a href="{{ url_for(cfg.endpoint) }}">&larr; Volver a la lista de jornadas</a></p>
+<h2 style="margin-bottom:4px;">Jornada {{ jornada.NUM_JORNADA }}: {{ jornada.NOMBRE or '-' }}</h2>
+<p style="font-size:13px; color:#555; margin-top:0;">{{ registros|length }} respuesta(s), en orden de ingreso</p>
+
+{% if registros %}
+<div class="tabla-scroll">
+<table>
+<thead><tr>
+    <th class="c">N°</th>
+    {% for etiqueta, campo in cfg.info %}<th>{{ etiqueta }}</th>{% endfor %}
+    {% for clave, corto, completo in cfg.preguntas %}
+    <th class="c preg" title="{{ completo }}">{{ corto }}</th>
+    {% endfor %}
+</tr></thead>
+<tbody>
+{% for r in registros %}
+<tr>
+    <td class="c"><strong>{{ loop.index }}</strong></td>
+    {% for etiqueta, campo in cfg.info %}
+    <td class="{{ 'nowrap' if campo in ('FECHA', 'USUARIO', 'ANIO', 'MES') }}">{{ r[campo] if r[campo] is not none else '' }}</td>
+    {% endfor %}
+    {% for clave, corto, completo in cfg.preguntas %}
+    {% set v = (r[clave] or '')|string %}
+    {% if cfg.modo == 'letra' %}
+    <td class="c r-op" title="{{ v }}">{{ (v[0]|upper) if v[1:2] == ')' else (v or '-') }}</td>
+    {% else %}
+    {% set u = v|upper|replace('Í','I') %}
+    <td class="c {{ 'r-si' if u == 'SI' else ('r-no' if u == 'NO' else '') }}">{{ u or '-' }}</td>
+    {% endif %}
+    {% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<details class="leyenda">
+    <summary>Ver el texto completo de las preguntas</summary>
+    <ol>
+        {% for clave, corto, completo in cfg.preguntas %}<li>{{ completo }}</li>{% endfor %}
+    </ol>
+</details>
+{% else %}
+<p>Esta jornada aún no tiene respuestas.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
