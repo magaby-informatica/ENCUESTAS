@@ -482,7 +482,7 @@ def jornadas():
         organismos_list = cur.fetchall()
         cur.execute("SELECT * FROM directorio_ie ORDER BY INSTITUCION_EDUCATIVA")
         instituciones = cur.fetchall()
-        cur.execute("SELECT * FROM jornadas ORDER BY FECHA DESC, ID_JORNADA DESC")
+        cur.execute("SELECT * FROM jornadas ORDER BY ID_JORNADA DESC")
         registros = cur.fetchall()
     conn.close()
     return render_template('jornadas.html',
