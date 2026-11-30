@@ -1204,7 +1204,7 @@ def _lista_respuestas(cfg):
                 FROM jornadas j
                 LEFT JOIN {tabla} t ON t.ID_JORNADA = j.ID_JORNADA
                 GROUP BY j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO, j.{flag}
-                HAVING j.{flag} = TRUE OR COUNT(t.ID_JORNADA) > 0
+                HAVING COUNT(t.ID_JORNADA) > 0
                 ORDER BY j.ID_JORNADA
             """)
             jornadas = cur.fetchall()
@@ -1268,7 +1268,7 @@ def ciudadanos_lista():
                 FROM jornadas j
                 LEFT JOIN encuestas_ciudadanos ec ON ec.ID_JORNADA = j.ID_JORNADA
                 GROUP BY j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO, j.ENC_CIUDADANOS
-                HAVING j.ENC_CIUDADANOS = TRUE OR COUNT(ec.ID_ENCUESTA) > 0
+                HAVING COUNT(ec.ID_ENCUESTA) > 0
                 ORDER BY j.ID_JORNADA
             """)
             jornadas = cur.fetchall()
