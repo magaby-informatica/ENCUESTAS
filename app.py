@@ -1199,7 +1199,7 @@ def _lista_respuestas(cfg):
         with conn.cursor() as cur:
             cur.execute(f"""
                 SELECT j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO,
-                       ROW_NUMBER() OVER (ORDER BY j.ID_JORNADA) AS NUM_JORNADA,
+                       j.ID_JORNADA AS NUM_JORNADA,
                        COUNT(t.ID_JORNADA) AS TOTAL
                 FROM jornadas j
                 LEFT JOIN {tabla} t ON t.ID_JORNADA = j.ID_JORNADA
@@ -1263,7 +1263,7 @@ def ciudadanos_lista():
             # Lista de jornadas, numeradas 1, 2, 3... por orden de creación
             cur.execute("""
                 SELECT j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO,
-                       ROW_NUMBER() OVER (ORDER BY j.ID_JORNADA) AS NUM_JORNADA,
+                       j.ID_JORNADA AS NUM_JORNADA,
                        COUNT(ec.ID_ENCUESTA) AS TOTAL
                 FROM jornadas j
                 LEFT JOIN encuestas_ciudadanos ec ON ec.ID_JORNADA = j.ID_JORNADA
