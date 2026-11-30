@@ -1163,7 +1163,8 @@ def ciudadanos_lista():
                        COUNT(ec.ID_ENCUESTA) AS TOTAL
                 FROM jornadas j
                 LEFT JOIN encuestas_ciudadanos ec ON ec.ID_JORNADA = j.ID_JORNADA
-                GROUP BY j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO
+                GROUP BY j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO, j.ENC_CIUDADANOS
+                HAVING j.ENC_CIUDADANOS = TRUE OR COUNT(ec.ID_ENCUESTA) > 0
                 ORDER BY j.ID_JORNADA
             """)
             jornadas = cur.fetchall()
