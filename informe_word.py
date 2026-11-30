@@ -28,14 +28,14 @@ GRIS = 'EEF2F7'
 #  Definicion de las encuestas
 # ---------------------------------------------------------------------------
 PRESABER_TEXTO = {
-    'Q1': 'No tratar con respeto, imparcialidad y rectitud a las personas con que tenga relación por razón del servicio.',
-    'Q2': 'Solicitar, directa o indirectamente, dádivas, agasajos, regalos, favores o cualquier otra clase de beneficios.',
-    'Q3': 'Ejecutar actos de violencia contra superiores, subalternos o compañeros de trabajo, demás servidores públicos o injuriarlos o calumniarlos.',
-    'Q4': 'No dedicar la totalidad del tiempo reglamentario de trabajo al desempeño de las funciones encomendadas, salvo las excepciones legales.',
-    'Q5': 'Incumplir con el horario de trabajo establecido por la Alcaldía Distrital de Santiago de Cali.',
-    'Q6': 'Omitir, retardar o no suministrar debida y oportuna respuesta a las peticiones respetuosas de los particulares o a solicitudes de las autoridades.',
-    'Q7': 'No acreditar los requisitos exigidos por la ley para la posesión y desempeño del cargo.',
-    'Q8': 'No capacitarse y actualizarse en el área donde desempeña su función.',
+    'Q1': 'No tratar con respeto, imparcialidad y rectitud a las personas con quienes tenga relación por razón del servicio',
+    'Q2': 'Solicitar directa o indirectamente dádivas, agasajos, regalos, favores o cualquier otra clase de beneficio',
+    'Q3': 'Ejecutar actos de violencia contra superiores, subalternos o compañeros de trabajo, demás servidores públicos o injuriarlos o calumniarlos',
+    'Q4': 'No dedicar la totalidad del tiempo reglamentario de trabajo al desempeño de las funciones encomendadas, salvo las excepciones legales',
+    'Q5': 'Incumplir con el horario de trabajo establecido por la Alcaldía Distrital de Santiago de Cali',
+    'Q6': 'Omitir, retardar o no suministrar debida y oportuna respuesta a las peticiones respetuosas de los particulares o a solicitudes de las autoridades',
+    'Q7': 'No acreditar los requisitos exigidos por la ley para la posesión y el desempeño del cargo',
+    'Q8': 'No capacitarse y actualizarse en el área donde desempeña su función',
 }
 PRESABER_CORTO = {
     'Q1': 'No tratar con respeto', 'Q2': 'Solicitar dádivas', 'Q3': 'Actos de violencia',
@@ -64,30 +64,22 @@ QUIZ_NOMBRE = {
 }
 QUIZ_OPCIONES = {
     'P1': ['Reformatoria, preventiva', 'Preventiva, Correctiva', 'Instructiva, preventiva', 'Ninguna de las anteriores'],
-    'P2': ['Verbal y Ordinario conforme a la Ley 2094 de 2021', 'Ordinario y Sancionatorio',
-           'Verbal conforme a la Ley 1952 de 2019', 'a y c son correctas'],
-    'P3': ['Sancionatoria y no sancionatoria', 'Dolosa y culposa', 'Gravísimas, Graves y Leves', 'Todas las anteriores'],
-    'P4': ['Servidores públicos, aunque se encuentren retirados del servicio y particulares',
-           'Empleados públicos, trabajadores oficiales y particulares',
-           'Empleados públicos, elección popular y contratistas', 'Ninguna de las anteriores'],
-    'P5': ['La confesión y el testimonio', 'Inspección disciplinaria y peritación',
-           'Documentos e inspección disciplinaria', 'Todas las anteriores'],
-    'P6': ['Procuraduría, Personerías y Oficinas de Control Disciplinario Interno',
-           'Contaduría, Personerías y Oficinas de Control Disciplinario Interno',
-           'Control Interno y Personerías Municipales', 'Ninguna de las anteriores'],
-    'P7': ['Pertenece a la Administración Central / No pertenece', 'Tiene poder sancionatorio / No tiene poder sancionatorio',
-           'Realiza control interno / Realiza control externo', 'Ninguna de las anteriores'],
-    'P8': ['Admitir recursos y hace tránsito a cosa juzgada', 'Se puede volver a iniciar el proceso disciplinario',
-           'No hace tránsito a cosa juzgada y admite recursos', 'b y c son correctas'],
+    'P2': ['Verbal y Ordinario conforme a la Ley 2094 de 2021 modificó la Ley 1952 de 2019', 'Ordinario y Sancionatorio', 'Verbal conforme a la Ley 1952 de 2019 Código General Disciplinario.', 'a y c son correctas'],
+    'P3': ['Sancionatoria y no sancionatoria', 'dolosa y culposa', 'Gravísimas, Graves y Leves', 'Todas las anteriores'],
+    'P4': ['Servidores públicos, aunque se encuentren retirados del servicio y particulares contemplados en la ley disciplinaria.', 'Empleados públicos, trabajadores Oficiales y particulares.', 'Empleados públicos, elección popular y contratistas.', 'Ninguna de las anteriores.'],
+    'P5': ['la confesión y el testimonio', 'Inspección disciplinaria y peritación', 'documentos e inspección disciplinaria', 'Todas las anteriores'],
+    'P6': ['Procuraduría General de la Nación, Personerías Municipales y Distritales, Oficinas de Control Disciplinario Interno.', 'Contaduría General de la Nación, Personerías Municipales, Oficinas de Control Disciplinario Interno', 'Control Interno, Personerías Municipales', 'Ninguna de las anteriores.'],
+    'P7': ['Pertenece a la Administración Central Municipal / No pertenece a la Administración Central Municipal', 'Tiene poder sancionatorio / No tiene poder sancionatorio', 'Realiza control interno / Realiza control externo', 'Ninguna de las anteriores.'],
+    'P8': ['Admitir recursos y hace tránsito a cosa juzgada.', 'se puede volver a iniciar el proceso disciplinario si reúne los requisitos de la queja.', 'NO hace tránsito a cosa juzgada y admite recursos.', 'b y c son correctas.'],
 }
 LETRAS = 'abcd'
 
 CIUD_TEXTO = {
-    3: '¿El Departamento Administrativo de Control Disciplinario Interno de Instrucción se encarga de ejercer la acción disciplinaria a los servidores públicos de la planta central de la Alcaldía de Santiago de Cali?',
-    4: '¿La queja debe presentarse mediante escrito o verbalmente, con datos completos y relación clara y detallada de la posible falta, fecha, lugar y presunto responsable?',
-    5: '¿Se puede presentar una queja de forma anónima cuando se refiera a hechos concretos, con autor determinado o determinable y se suministren pruebas?',
+    3: '¿El Departamento Administrativo de Control Disciplinario Interno se encarga de ejercer la acción disciplinaria a los servidores públicos de la planta central de la alcaldía de Santiago de Cali?',
+    4: '¿La queja debe presentarse mediante escrito o verbalmente, suministrando datos completos, con relación clara y detallada de la posible falta disciplinaria del servidor público, precisando fecha y lugar de ocurrencia, así como el presunto responsable?',
+    5: '¿Se puede presentar una queja de forma anónima, cuando se refiera a hechos concretos, de posible ocurrencia, con autor determinado o determinable, y se suministren pruebas que permitan adelantar la actuación de oficio?',
     6: '¿Después de haber radicado una queja disciplinaria puedo desistir de ella?',
-    7: '¿El servidor público que se dirija al usuario de forma displicente o con tono fuerte incurre en una falta disciplinaria?',
+    7: 'El servidor público que se dirija al usuario de forma displicente, con desdén o con tono fuerte, de tal forma que pareciera que lo estuviera regañando o queriendo demostrar con su tono de voz mucha autoridad. ¿Estará incurriendo en una falta disciplinaria?',
 }
 CIUD_CORTO = {3: 'Competencia del Departamento', 4: 'Requisitos de la queja', 5: 'Queja anónima',
               6: 'Desistir de la queja', 7: 'Trato displicente'}
@@ -686,9 +678,9 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
         tt = si + no
         etiquetas.append(PRESABER_CORTO[q])
         valores.append(_pct(si, tt))
-        filas.append([PRESABER_CORTO[q], _n(tt), _n(si), _n(no), _fp(_pct(si, tt)), _fp(_pct(no, tt))])
-    tabla(doc, ['Conducta evaluada', 'Respuestas', 'SI', 'NO', '% SI', '% NO'], filas,
-          [5.0, 2.4, 2.4, 2.4, 2.4, 2.4], sombrear=lambda f, c, v: _azul(v) if c == 4 else None)
+        filas.append([PRESABER_TEXTO[q], _n(tt), _n(si), _n(no), _fp(_pct(si, tt)), _fp(_pct(no, tt))])
+    tabla(doc, ['Pregunta', 'Respuestas', 'SI', 'NO', '% SI', '% NO'], filas,
+          [7.2, 2.0, 1.6, 1.6, 2.3, 2.3], tam=8, sombrear=lambda f, c, v: _azul(v) if c == 4 else None)
     doc.add_paragraph()
     if sum(valores) > 0:
         _imagen(doc, barras_png(etiquetas, valores), 16)
@@ -705,8 +697,7 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
     _parrafo(doc, 'Se muestra el número de cuestionarios (n) y la cantidad y el porcentaje de respuestas SI y NO de cada '
                   'organismo o institución educativa. Mientras más oscuro el azul, mayor el porcentaje de SI.', tam=9.5)
     for q, t in PRESABER_TEXTO.items():
-        doc.add_heading(PRESABER_CORTO[q], 3)
-        _parrafo(doc, t, tam=9.5, despues=3)
+        doc.add_heading(t, 3)
         filas = []
         for k in unidades_pres:
             si, no = datos['presaber'][k]['q'][q]
@@ -786,30 +777,17 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
         for q in PRESABER_TEXTO:
             si, no = u['q'][q]
             tt = si + no
-            filas.append([PRESABER_CORTO[q], _n(si), _n(no), _fp(_pct(si, tt)), _fp(_pct(no, tt))])
-        tabla(doc, ['Conducta evaluada', 'SI', 'NO', '% SI', '% NO'], filas,
-              [6.4, 2.4, 2.4, 2.9, 2.9], tam=8.5,
+            filas.append([PRESABER_TEXTO[q], _n(si), _n(no), _fp(_pct(si, tt)), _fp(_pct(no, tt))])
+        tabla(doc, ['Pregunta', 'SI', 'NO', '% SI', '% NO'], filas,
+              [8.6, 1.6, 1.6, 2.6, 2.6], tam=8,
               sombrear=lambda f, c, v: _azul(v) if c == 3 else None)
 
     _salto(doc)
     doc.add_heading('Anexo N.º 3: Quiz de servidores públicos por organismo', 1)
-    doc.add_heading('Opciones de respuesta del Quiz', 2)
-    for q in QUIZ_TEXTO:
-        _parrafo(doc, QUIZ_NOMBRE[q] + ': ' + QUIZ_TEXTO[q], True, 9, despues=1)
-        for i in range(4):
-            _parrafo(doc, '    %s) %s' % (LETRAS[i], QUIZ_OPCIONES[q][i]), tam=8.5, despues=0)
-        doc.add_paragraph().paragraph_format.space_after = Pt(0)
     for n, k in enumerate(unidades_quiz, 1):
         u = datos['quiz'][k]
         doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])), 3)
-        filas = []
-        for q in QUIZ_TEXTO:
-            cnt = u['p'][q]
-            tt = sum(cnt)
-            filas.append([QUIZ_NOMBRE[q], _n(tt)] + [_fp(_pct(cnt[i], tt)) for i in range(4)])
-        tabla(doc, ['Pregunta', 'Respuestas', 'a) %', 'b) %', 'c) %', 'd) %'], filas,
-              [5.4, 2.2, 2.35, 2.35, 2.35, 2.35], tam=8.5,
-              sombrear=lambda f, c, v: _azul(v) if c >= 2 else None)
+        _tabla_quiz_organismo(doc, u)
 
     # actualizar campos (tabla de contenido) al abrir
     st = doc.settings.element
@@ -878,3 +856,55 @@ def _bloque_quiz(doc, q, cnt, compacto=False):
     pp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     pp.add_run().add_picture(pie_png(cnt), width=Cm(3.6 if compacto else 4.0))
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+def _tabla_quiz_organismo(doc, u):
+    """Una tabla por organismo con el mismo estilo del Anexo 2:
+    fila de pregunta completa y, debajo, cada opcion con su casilla de letra."""
+    anchos = [0.9, 11.0, 2.7, 3.0]
+    t = doc.add_table(rows=1, cols=4)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.autofit = False
+    _bordes(t)
+    for i, e in enumerate(('', 'Pregunta / opción de respuesta', 'Respuestas', '% de respuestas')):
+        _celda(t.rows[0].cells[i], e, True, 'FFFFFF', 8.5, 'l' if i == 1 else 'c')
+        _sombra(t.rows[0].cells[i], NAVY)
+    trPr = t.rows[0]._tr.get_or_add_trPr()
+    h = OxmlElement('w:tblHeader')
+    h.set(qn('w:val'), 'true')
+    trPr.append(h)
+    for q in QUIZ_TEXTO:
+        cnt = u['p'][q]
+        tot = sum(cnt)
+        fila = t.add_row()
+        c = fila.cells[0].merge(fila.cells[3])
+        _celda(c, QUIZ_TEXTO[q], True, None, 8.5)
+        _sombra(c, GRIS)
+        for i in range(4):
+            cs = t.add_row().cells
+            _celda(cs[0], LETRAS[i], True, 'FFFFFF', 8.5, 'c')
+            _sombra(cs[0], NAVY)
+            _celda(cs[1], QUIZ_OPCIONES[q][i], False, None, 8)
+            _celda(cs[2], _n(cnt[i]), False, None, 8, 'c')
+            pct = _pct(cnt[i], tot)
+            _celda(cs[3], _fp(pct), False, None, 8, 'c')
+            fondo, txt = _azul(_fp(pct))
+            _sombra(cs[3], fondo)
+        if cnt[4]:
+            cs = t.add_row().cells
+            _celda(cs[0], '', False, None, 8)
+            _celda(cs[1], 'Otra respuesta', False, None, 8)
+            _celda(cs[2], _n(cnt[4]), False, None, 8, 'c')
+            _celda(cs[3], _fp(_pct(cnt[4], tot)), False, None, 8, 'c')
+    for row in t.rows:
+        trPr = row._tr.get_or_add_trPr()
+        cs_ = OxmlElement('w:cantSplit')
+        cs_.set(qn('w:val'), 'true')
+        trPr.append(cs_)
+    for i, w in enumerate(anchos):
+        t.columns[i].width = Cm(w)
+    for row in t.rows:
+        for i, cell in enumerate(row.cells):
+            if i < 4:
+                cell.width = Cm(anchos[i])
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)
