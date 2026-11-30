@@ -401,6 +401,7 @@ def api_encuestas_activas(id_jornada):
 @admin_required
 def jornadas():
     conn = get_connection()
+    _asegurar_asistentes(conn)
     if request.method == 'POST':
         f = request.form
         campos_obligatorios = {
@@ -451,16 +452,17 @@ def jornadas():
         with conn.cursor() as cur:
             cur.execute("""
                 INSERT INTO jornadas
-                (NOMBRE, FECHA, LUGAR, DIRECCION, RESPONSABLE, META_ENCUESTADOS,
+                (NOMBRE, FECHA, LUGAR, DIRECCION, RESPONSABLE, META_ENCUESTADOS, ASISTENTES,
                  TIPO_PUBLICO, ORGANISMO_ID, NOMBRE_ORGANISMO,
                  INSTITUCION_EDUCATIVA_ID, NOM_INS_EDUCATIVA, CREADO_POR, PIN,
                  ENC_CIUDADANOS, ENC_QUIZ, ENC_PRESABER,
                  ENC_CIUDADANOS_ACTIVA, ENC_QUIZ_ACTIVA, ENC_PRESABER_ACTIVA)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 RETURNING ID_JORNADA
             """, (
                 f.get('nombre'), f.get('fecha'), f.get('lugar'), f.get('direccion'),
                 f.get('responsable'), f.get('meta_encuestados') or 0,
+                int(f.get('asistentes')) if (f.get('asistentes') or '').strip().isdigit() else None,
                 tipo_publico,
                 f.get('organismo_id') or None, nombre_org,
                 f.get('institucion_educativa_id') or None, nom_ie,
@@ -683,6 +685,53 @@ def jornadas_informe_organismos():
     r.headers['Content-Type'] = 'application/pdf'
     r.headers['Content-Disposition'] = 'attachment; filename=informe_organismos_%s.pdf' % date.today().strftime('%Y%m%d')
     return r
+
+
+@app.route('/jornadas/informe_final')
+@login_required
+@admin_required
+def jornadas_informe_final():
+    from informe_word import cargar_datos, generar_informe_word
+    anio = request.args.get('anio', type=int)
+    conn = get_connection()
+    try:
+        datos = cargar_datos(conn, anio)
+    finally:
+        conn.close()
+    doc = generar_informe_word(datos)
+    r = make_response(doc)
+    r.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    r.headers['Content-Disposition'] = 'attachment; filename=informe_final_%s.docx' % (anio or 'todas_las_jornadas')
+    return r
+
+
+@app.route('/jornadas/<int:id_jornada>/asistentes', methods=['POST'])
+@login_required
+@admin_required
+def jornadas_asistentes(id_jornada):
+    txt = (request.form.get('asistentes') or '').strip()
+    valor = int(txt) if txt.isdigit() else None
+    conn = get_connection()
+    _asegurar_asistentes(conn)
+    with conn.cursor() as cur:
+        cur.execute("UPDATE jornadas SET ASISTENTES=%s WHERE ID_JORNADA=%s", (valor, id_jornada))
+    conn.commit()
+    conn.close()
+    flash('Cantidad de asistentes guardada')
+    return redirect(url_for('jornadas'))
+
+
+def _asegurar_asistentes(conn):
+    """Crea la columna jornadas.asistentes si no existe."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("ALTER TABLE jornadas ADD COLUMN IF NOT EXISTS asistentes INT")
+        conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
 
 
 @app.route('/jornadas/<int:id_jornada>')
