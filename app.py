@@ -1129,6 +1129,110 @@ def ciudadanos():
         admin=es_admin(), encuestas=encuestas)
 
 
+# =========================================================
+# LISTAS DE RESPUESTAS POR JORNADA (quiz y presaber)
+# =========================================================
+_LST_PRESABER_TEXTO = {
+    'Q1': 'No tratar con respeto, imparcialidad y rectitud a las personas con quienes tenga relación por razón del servicio',
+    'Q2': 'Solicitar directa o indirectamente dádivas, agasajos, regalos, favores o cualquier otra clase de beneficio',
+    'Q3': 'Ejecutar actos de violencia contra superiores, subalternos o compañeros de trabajo, demás servidores públicos o injuriarlos o calumniarlos',
+    'Q4': 'No dedicar la totalidad del tiempo reglamentario de trabajo al desempeño de las funciones encomendadas, salvo las excepciones legales',
+    'Q5': 'Incumplir con el horario de trabajo establecido por la Alcaldía Distrital de Santiago de Cali',
+    'Q6': 'Omitir, retardar o no suministrar debida y oportuna respuesta a las peticiones respetuosas de los particulares o a solicitudes de las autoridades',
+    'Q7': 'No acreditar los requisitos exigidos por la ley para la posesión y el desempeño del cargo',
+    'Q8': 'No capacitarse y actualizarse en el área donde desempeña su función',
+}
+_LST_PRESABER_CORTO = {
+    'Q1': 'No tratar con respeto', 'Q2': 'Solicitar dádivas', 'Q3': 'Actos de violencia',
+    'Q4': 'No dedicar el tiempo laboral', 'Q5': 'Incumplir el horario', 'Q6': 'Omitir respuesta a peticiones',
+    'Q7': 'No acreditar requisitos del cargo', 'Q8': 'No capacitarse',
+}
+_LST_QUIZ_TEXTO = {
+    'P1': '¿Qué funciones adelanta el Departamento Administrativo de Control Disciplinario Interno de Instrucción?',
+    'P2': '¿Mediante qué procedimientos se puede adelantar la acción disciplinaria?',
+    'P3': 'Las faltas disciplinarias se clasifican en:',
+    'P4': '¿Quiénes son sujetos disciplinables?',
+    'P5': '¿Cuáles son medios de prueba en la acción disciplinaria?',
+    'P6': '¿Quiénes ejercen la acción disciplinaria?',
+    'P7': 'Una diferencia entre Control Disciplinario Interno de Instrucción y Control Interno:',
+    'P8': 'El Auto Inhibitorio que profiera el Departamento Administrativo de Control Disciplinario:',
+}
+_LST_QUIZ_NOMBRE = {
+    'P1': 'Funciones del Departamento', 'P2': 'Procedimientos disciplinarios', 'P3': 'Clasificación de las faltas',
+    'P4': 'Sujetos disciplinables', 'P5': 'Medios de prueba', 'P6': 'Quiénes ejercen la acción',
+    'P7': 'Control Disciplinario vs Control Interno', 'P8': 'Auto inhibitorio',
+}
+
+_LST_QUIZ = {
+    'titulo': 'Respuestas - Encuesta Ley Disciplinaria',
+    'endpoint': 'preguntas_lista',
+    'tabla': 'preguntas',
+    'flag': 'ENC_QUIZ',
+    'orden': 'ID_RESPUESTA',
+    'modo': 'letra',
+    'info': [('Fecha', 'FECHA'), ('Usuario', 'USUARIO'), ('Organismo', 'NOMBRE_ORGANISMO'),
+             ('Institución Ed.', 'NOM_INS_EDUCATIVA'), ('Cargo', 'CARGO'), ('Profesión', 'PROFESION'),
+             ('Capacitación', 'CAPACITACION_LEY_DISCIPLINARIA')],
+    'preguntas': [('P%d' % i, _LST_QUIZ_NOMBRE['P%d' % i], _LST_QUIZ_TEXTO['P%d' % i]) for i in range(1, 9)],
+}
+
+_LST_PRESABER = {
+    'titulo': 'Respuestas - Encuesta Presaber',
+    'endpoint': 'presaber_lista',
+    'tabla': 'presaber',
+    'flag': 'ENC_PRESABER',
+    'orden': 'ID_RESPUESTA',
+    'modo': 'texto',
+    'info': [('Año', 'ANIO'), ('Mes', 'MES'), ('Fecha', 'FECHA'), ('Usuario', 'USUARIO'), ('Organismo', 'ORGANISMO'),
+             ('Institución', 'INSTITUCION_EDUCATIVA'), ('Cargo', 'CARGO'), ('Profesión', 'PROFESION'),
+             ('Capacitación', 'CAPACITACION_LEY'), ('Cuántas', 'CUANTAS')],
+    'preguntas': [('Q%d' % i, _LST_PRESABER_CORTO['Q%d' % i], _LST_PRESABER_TEXTO['Q%d' % i]) for i in range(1, 9)],
+}
+
+
+def _lista_respuestas(cfg):
+    """Lista de jornadas de una encuesta y, al elegir una, sus respuestas en orden de ingreso."""
+    sel = (request.args.get('jornada') or '').strip()
+    tabla, flag, orden = cfg['tabla'], cfg['flag'], cfg['orden']
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(f"""
+                SELECT j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO,
+                       ROW_NUMBER() OVER (ORDER BY j.ID_JORNADA) AS NUM_JORNADA,
+                       COUNT(t.ID_JORNADA) AS TOTAL
+                FROM jornadas j
+                LEFT JOIN {tabla} t ON t.ID_JORNADA = j.ID_JORNADA
+                GROUP BY j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO, j.{flag}
+                HAVING j.{flag} = TRUE OR COUNT(t.ID_JORNADA) > 0
+                ORDER BY j.ID_JORNADA
+            """)
+            jornadas = cur.fetchall()
+            cur.execute(f"SELECT COUNT(*) AS T FROM {tabla} WHERE ID_JORNADA IS NULL")
+            total_sin = cur.fetchone()['T']
+
+            if not sel:
+                return render_template('respuestas_jornada.html', cfg=cfg, vista='lista',
+                                       jornadas=jornadas, total_sin=total_sin)
+
+            if sel == 'sin':
+                cur.execute(f"SELECT t.* FROM {tabla} t WHERE t.ID_JORNADA IS NULL ORDER BY t.{orden} ASC")
+                jornada_sel = {'NUM_JORNADA': '-', 'NOMBRE': 'Sin jornada asignada'}
+            else:
+                if not sel.isdigit():
+                    return redirect(url_for(cfg['endpoint']))
+                jornada_sel = next((j for j in jornadas if str(j['ID_JORNADA']) == sel), None)
+                if jornada_sel is None:
+                    return redirect(url_for(cfg['endpoint']))
+                cur.execute(f"SELECT t.* FROM {tabla} t WHERE t.ID_JORNADA = %s ORDER BY t.{orden} ASC", (int(sel),))
+            registros = cur.fetchall()
+    finally:
+        conn.close()
+    return render_template('respuestas_jornada.html', cfg=cfg, vista='detalle',
+                           jornada=jornada_sel, registros=registros)
+
+
+
 # Títulos de las preguntas de la encuesta de ciudadanos: (título corto, texto completo)
 CIUDADANOS_PREGUNTAS = [
     ('¿Ha recibido capacitación en la Ley Disciplinaria - Queja disciplinaria?',
@@ -1286,17 +1390,7 @@ def preguntas():
 @login_required
 @admin_required
 def preguntas_lista():
-    conn = get_connection()
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT p.*, j.NOMBRE AS NOMBRE_JORNADA
-            FROM preguntas p
-            LEFT JOIN jornadas j ON p.ID_JORNADA = j.ID_JORNADA
-            ORDER BY p.NOMBRE_ORGANISMO, p.FECHA DESC
-        """)
-        registros = cur.fetchall()
-    conn.close()
-    return render_template('preguntas_lista.html', registros=registros)
+    return _lista_respuestas(_LST_QUIZ)
 
 
 # ---------------------------------------------------------
@@ -1375,17 +1469,7 @@ def presaber():
 @login_required
 @admin_required
 def presaber_lista():
-    conn = get_connection()
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT pr.*, j.NOMBRE AS NOMBRE_JORNADA
-            FROM presaber pr
-            LEFT JOIN jornadas j ON pr.ID_JORNADA = j.ID_JORNADA
-            ORDER BY pr.ANIO, pr.MES, pr.ID_RESPUESTA
-        """)
-        registros = cur.fetchall()
-    conn.close()
-    return render_template('presaber_lista.html', registros=registros)
+    return _lista_respuestas(_LST_PRESABER)
 
 
 # ---------------------------------------------------------
