@@ -586,9 +586,7 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
 
     # ---------------- Tabla de contenido ----------------
     doc.add_heading('Tabla de contenido', 1)
-    p = doc.add_paragraph()
-    _campo(p, 'TOC \\o "1-2" \\h \\z \\u',
-           'Al abrir el documento, Word pedirá actualizar los campos; acepte para ver la tabla de contenido.')
+    toc_ancla = doc.add_paragraph()
     _salto(doc)
 
     # ---------------- 1 a 3 (texto manual) ----------------
@@ -789,6 +787,14 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
         doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])), 3)
         _tabla_quiz_organismo(doc, u)
 
+    # tabla de contenido: lista visible de una vez (sin paginas); Word la reemplaza al actualizar el campo
+    entradas = []
+    for par in doc.paragraphs:
+        est = par.style.name
+        if est in ('Heading 1', 'Heading 2') and par.text.strip() and par.text.strip() != 'Tabla de contenido':
+            entradas.append((1 if est == 'Heading 1' else 2, par.text.strip()))
+    _toc_estatica(doc, toc_ancla, entradas)
+
     # actualizar campos (tabla de contenido) al abrir
     st = doc.settings.element
     uf = OxmlElement('w:updateFields')
@@ -908,3 +914,37 @@ def _tabla_quiz_organismo(doc, u):
             if i < 4:
                 cell.width = Cm(anchos[i])
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
+
+
+def _toc_estatica(doc, ancla, entradas):
+    """Inserta la tabla de contenido como campo TOC con las entradas ya escritas."""
+    if not entradas:
+        return
+    n = len(entradas)
+    for i, (lvl, txt) in enumerate(entradas):
+        p = ancla.insert_paragraph_before()
+        p.paragraph_format.left_indent = Cm(0.7 * (lvl - 1))
+        p.paragraph_format.space_after = Pt(2)
+        if i == 0:
+            r = p.add_run()
+            a = OxmlElement('w:fldChar')
+            a.set(qn('w:fldCharType'), 'begin')
+            r._r.append(a)
+            r2 = p.add_run()
+            it = OxmlElement('w:instrText')
+            it.set(qn('xml:space'), 'preserve')
+            it.text = 'TOC \\o "1-2" \\h \\z \\u'
+            r2._r.append(it)
+            r3 = p.add_run()
+            s = OxmlElement('w:fldChar')
+            s.set(qn('w:fldCharType'), 'separate')
+            r3._r.append(s)
+        r = p.add_run(txt)
+        r.bold = (lvl == 1)
+        r.font.size = Pt(10.5 if lvl == 1 else 9.5)
+        if i == n - 1:
+            r4 = p.add_run()
+            e = OxmlElement('w:fldChar')
+            e.set(qn('w:fldCharType'), 'end')
+            r4._r.append(e)
+    ancla._element.getparent().remove(ancla._element)
