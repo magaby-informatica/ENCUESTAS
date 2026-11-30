@@ -781,7 +781,7 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
     doc.add_heading('Anexo N.º 2: Resultados Pre saber por organismo', 1)
     for n, k in enumerate(unidades_pres, 1):
         u = datos['presaber'][k]
-        doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])), 2)
+        doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])),3)
         filas = []
         for q in PRESABER_TEXTO:
             si, no = u['q'][q]
@@ -795,7 +795,7 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
     doc.add_heading('Anexo N.º 3: Quiz de servidores públicos por organismo', 1)
     for n, k in enumerate(unidades_quiz, 1):
         u = datos['quiz'][k]
-        doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])), 2)
+        doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])),3)
         for q in QUIZ_TEXTO:
             _bloque_quiz(doc, q, u['p'][q], compacto=True)
 
