@@ -793,11 +793,23 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
 
     _salto(doc)
     doc.add_heading('Anexo N.º 3: Quiz de servidores públicos por organismo', 1)
+    doc.add_heading('Opciones de respuesta del Quiz', 2)
+    for q in QUIZ_TEXTO:
+        _parrafo(doc, QUIZ_NOMBRE[q] + ': ' + QUIZ_TEXTO[q], True, 9, despues=1)
+        for i in range(4):
+            _parrafo(doc, '    %s) %s' % (LETRAS[i], QUIZ_OPCIONES[q][i]), tam=8.5, despues=0)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
     for n, k in enumerate(unidades_quiz, 1):
         u = datos['quiz'][k]
-        doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])),3)
+        doc.add_heading('%d. %s (n = %s)' % (n, _nombre(datos, k), _n(u['n'])), 3)
+        filas = []
         for q in QUIZ_TEXTO:
-            _bloque_quiz(doc, q, u['p'][q], compacto=True)
+            cnt = u['p'][q]
+            tt = sum(cnt)
+            filas.append([QUIZ_NOMBRE[q], _n(tt)] + [_fp(_pct(cnt[i], tt)) for i in range(4)])
+        tabla(doc, ['Pregunta', 'Respuestas', 'a) %', 'b) %', 'c) %', 'd) %'], filas,
+              [5.4, 2.2, 2.35, 2.35, 2.35, 2.35], tam=8.5,
+              sombrear=lambda f, c, v: _azul(v) if c >= 2 else None)
 
     # actualizar campos (tabla de contenido) al abrir
     st = doc.settings.element
@@ -827,7 +839,9 @@ def _bloque_quiz(doc, q, cnt, compacto=False):
     ext.autofit = False
     ext.alignment = WD_TABLE_ALIGNMENT.CENTER
     izq, der = ext.rows[0].cells
-    izq.width, der.width = Cm(12.6), Cm(4.4)
+    ext.columns[0].width = Cm(12.2)
+    ext.columns[1].width = Cm(4.8)
+    izq.width, der.width = Cm(12.2), Cm(4.8)
     # tabla de opciones (anidada)
     opciones = QUIZ_OPCIONES[q]
     t = izq.add_table(rows=1, cols=3)
@@ -850,10 +864,10 @@ def _bloque_quiz(doc, q, cnt, compacto=False):
         _celda(cells[1], 'Otra respuesta', False, None, 8)
         _celda(cells[2], _fp(_pct(cnt[4], tot), 1), False, None, 8, 'c')
     _celda(t.add_row().cells[1], 'Total de respuestas: %s' % _n(tot), True, None, 8)
-    for i, w in enumerate((0.5, 10.7, 1.4)):
+    for i, w in enumerate((0.5, 9.3, 1.7)):
         t.columns[i].width = Cm(w)
     for row in t.rows:
-        for i, w in enumerate((0.5, 10.7, 1.4)):
+        for i, w in enumerate((0.5, 9.3, 1.7)):
             row.cells[i].width = Cm(w)
     # quitar el parrafo vacio inicial de la celda
     izq.paragraphs[0]._element.getparent().remove(izq.paragraphs[0]._element)
