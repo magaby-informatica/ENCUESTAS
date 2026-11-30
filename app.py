@@ -1129,21 +1129,76 @@ def ciudadanos():
         admin=es_admin(), encuestas=encuestas)
 
 
+# Títulos de las preguntas de la encuesta de ciudadanos: (título corto, texto completo)
+CIUDADANOS_PREGUNTAS = [
+    ('¿Ha recibido capacitación en la Ley Disciplinaria - Queja disciplinaria?',
+     '¿Ha recibido capacitación en la Ley Disciplinaria - Queja disciplinaria?'),
+    ('¿Alguna vez ha presentado una queja disciplinaria?',
+     '¿Alguna vez ha presentado una queja disciplinaria?'),
+    ('Competencia de Control Disciplinario Interno (planta central)',
+     '¿El Departamento Administrativo de Control Disciplinario Interno se encarga de ejercer la acción disciplinaria a los servidores públicos de la planta central de la alcaldía de Santiago de Cali?'),
+    ('Queja por escrito o verbal con datos completos',
+     '¿La queja debe presentarse mediante escrito o verbalmente, suministrando datos completos, con relación clara y detallada de la posible falta disciplinaria del servidor público, precisando fecha y lugar de ocurrencia, así como el presunto responsable?'),
+    ('Queja anónima con hechos concretos y pruebas',
+     '¿Se puede presentar una queja de forma anónima, cuando se refiera a hechos concretos, de posible ocurrencia, con autor determinado o determinable, y se suministren pruebas que permitan adelantar la actuación de oficio?'),
+    ('Desistir de una queja ya radicada',
+     '¿Después de haber radicado una queja disciplinaria puedo desistir de ella?'),
+    ('Trato displicente o autoritario como falta disciplinaria',
+     'El servidor público que se dirija al usuario de forma displicente, con desdén o con tono fuerte, de tal forma que pareciera que lo estuviera regañando o queriendo demostrar con su tono de voz mucha autoridad. ¿Estará incurriendo en una falta disciplinaria?'),
+]
+
+
 @app.route('/ciudadanos/lista')
 @login_required
 @admin_required
 def ciudadanos_lista():
+    sel = (request.args.get('jornada') or '').strip()
     conn = get_connection()
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT ec.*, j.NOMBRE AS NOMBRE_JORNADA
-            FROM encuestas_ciudadanos ec
-            LEFT JOIN jornadas j ON ec.ID_JORNADA = j.ID_JORNADA
-            ORDER BY ec.FECHA DESC
-        """)
-        registros = cur.fetchall()
-    conn.close()
-    return render_template('ciudadanos_lista.html', registros=registros)
+    try:
+        with conn.cursor() as cur:
+            # Lista de jornadas, numeradas 1, 2, 3... por orden de creación
+            cur.execute("""
+                SELECT j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO,
+                       ROW_NUMBER() OVER (ORDER BY j.ID_JORNADA) AS NUM_JORNADA,
+                       COUNT(ec.ID_ENCUESTA) AS TOTAL
+                FROM jornadas j
+                LEFT JOIN encuestas_ciudadanos ec ON ec.ID_JORNADA = j.ID_JORNADA
+                GROUP BY j.ID_JORNADA, j.NOMBRE, j.FECHA, j.ESTADO
+                ORDER BY j.ID_JORNADA
+            """)
+            jornadas = cur.fetchall()
+            cur.execute("SELECT COUNT(*) AS T FROM encuestas_ciudadanos WHERE ID_JORNADA IS NULL")
+            total_sin = cur.fetchone()['T']
+
+            if not sel:
+                return render_template('ciudadanos_lista.html', modo='lista',
+                                       jornadas=jornadas, total_sin=total_sin)
+
+            # Respuestas de una jornada, en orden de ingreso
+            if sel == 'sin':
+                cur.execute("""
+                    SELECT ec.* FROM encuestas_ciudadanos ec
+                    WHERE ec.ID_JORNADA IS NULL
+                    ORDER BY ec.FECHA ASC, ec.ctid ASC
+                """)
+                jornada_sel = {'NUM_JORNADA': '-', 'NOMBRE': 'Sin jornada asignada', 'FECHA': None, 'ESTADO': None}
+            else:
+                if not sel.isdigit():
+                    return redirect(url_for('ciudadanos_lista'))
+                cur.execute("""
+                    SELECT ec.* FROM encuestas_ciudadanos ec
+                    WHERE ec.ID_JORNADA = %s
+                    ORDER BY ec.FECHA ASC, ec.ctid ASC
+                """, (int(sel),))
+                jornada_sel = next((j for j in jornadas if str(j['ID_JORNADA']) == sel), None)
+                if jornada_sel is None:
+                    return redirect(url_for('ciudadanos_lista'))
+            registros = cur.fetchall()
+    finally:
+        conn.close()
+    return render_template('ciudadanos_lista.html', modo='detalle',
+                           jornada=jornada_sel, registros=registros,
+                           preguntas=CIUDADANOS_PREGUNTAS)
 
 
 # ---------------------------------------------------------
