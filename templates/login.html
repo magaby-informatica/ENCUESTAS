@@ -7,11 +7,14 @@
     <!-- ====== ACCESO INVITADO / ENCUESTADO (primero, más visible) ====== -->
     <div style="background:#e8f0fe; border-radius:8px; padding:20px; margin-bottom:20px;">
         <h2 style="color:#1a4f7a; margin-top:0;">📋 Encuestado</h2>
-        <p style="color:#555; font-size:14px;">Ingresa el PIN de la jornada que te dio el administrador.</p>
+        <p style="color:#555; font-size:14px;">Ingresa el PIN de la jornada que te dio el administrador y tu número de celular. Si sales, al volver con tu celular continúas donde quedaste.</p>
         <form method="post">
             <input type="hidden" name="tipo" value="pin">
             <input type="text" name="pin" required placeholder="PIN de la jornada"
                    style="text-align:center; font-size:24px; letter-spacing:8px; font-weight:bold;">
+            <input type="tel" name="celular" required inputmode="numeric" maxlength="15"
+                   placeholder="Tu celular (10 dígitos)" autocomplete="tel"
+                   style="text-align:center; font-size:20px; margin-top:10px;">
             <button type="submit" style="width:100%; margin-top:12px; font-size:16px; padding:12px;">
                 Ingresar con PIN
             </button>
