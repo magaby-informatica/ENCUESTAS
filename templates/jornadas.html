@@ -35,12 +35,12 @@
     </small>
     <div style="margin-top:8px; display:flex; gap:20px; flex-wrap:wrap;">
         <label style="font-weight:normal; display:flex; align-items:center; gap:6px;">
-            <input type="checkbox" name="enc_quiz" value="1" style="width:auto;">
-            <strong>Quiz</strong> — Ley Disciplinaria
-        </label>
-        <label style="font-weight:normal; display:flex; align-items:center; gap:6px;">
             <input type="checkbox" name="enc_presaber" value="1" style="width:auto;">
             <strong>Presaber</strong>
+        </label>
+        <label style="font-weight:normal; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" name="enc_quiz" value="1" style="width:auto;">
+            <strong>Quiz</strong> — Ley Disciplinaria
         </label>
         <label style="font-weight:normal; display:flex; align-items:center; gap:6px;">
             <input type="checkbox" name="enc_ciudadanos" value="1" style="width:auto;">
@@ -102,18 +102,18 @@ function checkEducacion() {
     <td><a href="{{ url_for('jornadas_detalle', id_jornada=r.ID_JORNADA) }}">{{ r.NOMBRE }}</a></td>
     <td>{{ r.FECHA }}</td>
     <td style="white-space:nowrap;">
-        {% if r.ENC_QUIZ %}
-        <a href="{{ url_for('jornadas_toggle_encuesta', id_jornada=r.ID_JORNADA, nombre='quiz') }}"
-           class="badge {{ 'badge-activa' if r.ENC_QUIZ_ACTIVA else 'badge-cerrada' }}"
-           style="text-decoration:none; cursor:pointer;" title="Clic para {{ 'desactivar' if r.ENC_QUIZ_ACTIVA else 'activar' }}">
-           {{ '🟢' if r.ENC_QUIZ_ACTIVA else '⏸' }} QUIZ
-        </a>
-        {% endif %}
         {% if r.ENC_PRESABER %}
         <a href="{{ url_for('jornadas_toggle_encuesta', id_jornada=r.ID_JORNADA, nombre='presaber') }}"
            class="badge {{ 'badge-activa' if r.ENC_PRESABER_ACTIVA else 'badge-cerrada' }}"
            style="text-decoration:none; cursor:pointer;" title="Clic para {{ 'desactivar' if r.ENC_PRESABER_ACTIVA else 'activar' }}">
            {{ '🟢' if r.ENC_PRESABER_ACTIVA else '⏸' }} PRESABER
+        </a>
+        {% endif %}
+        {% if r.ENC_QUIZ %}
+        <a href="{{ url_for('jornadas_toggle_encuesta', id_jornada=r.ID_JORNADA, nombre='quiz') }}"
+           class="badge {{ 'badge-activa' if r.ENC_QUIZ_ACTIVA else 'badge-cerrada' }}"
+           style="text-decoration:none; cursor:pointer;" title="Clic para {{ 'desactivar' if r.ENC_QUIZ_ACTIVA else 'activar' }}">
+           {{ '🟢' if r.ENC_QUIZ_ACTIVA else '⏸' }} QUIZ
         </a>
         {% endif %}
         {% if r.ENC_CIUDADANOS %}

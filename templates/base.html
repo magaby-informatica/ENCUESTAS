@@ -60,16 +60,16 @@
 {% if session.get('encuestas_jornada') and session.get('encuestas_jornada')|length > 1 %}
 <div class="inv-enc-tabs">
     {% set pendientes = session.get('pendientes_jornada', []) %}
-    {% if 'quiz' in session.get('encuestas_jornada', []) %}
-    <a href="{{ url_for('preguntas') }}"
-       class="{{ 'active' if request.endpoint == 'preguntas' else '' }}">
-       {{ '✓ ' if 'quiz' not in pendientes }}Quiz
-    </a>
-    {% endif %}
     {% if 'presaber' in session.get('encuestas_jornada', []) %}
     <a href="{{ url_for('presaber') }}"
        class="{{ 'active' if request.endpoint == 'presaber' else '' }}">
        {{ '✓ ' if 'presaber' not in pendientes }}Presaber
+    </a>
+    {% endif %}
+    {% if 'quiz' in session.get('encuestas_jornada', []) %}
+    <a href="{{ url_for('preguntas') }}"
+       class="{{ 'active' if request.endpoint == 'preguntas' else '' }}">
+       {{ '✓ ' if 'quiz' not in pendientes }}Quiz
     </a>
     {% endif %}
     {% if 'ciudadanos' in session.get('encuestas_jornada', []) %}
