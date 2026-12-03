@@ -70,13 +70,28 @@ def encuestas_activas_jornada(jornada):
     if not jornada:
         return []
     enc = []
-    if jornada.get('ENC_QUIZ_ACTIVA'):
-        enc.append('quiz')
     if jornada.get('ENC_PRESABER_ACTIVA'):
         enc.append('presaber')
+    if jornada.get('ENC_QUIZ_ACTIVA'):
+        enc.append('quiz')
     if jornada.get('ENC_CIUDADANOS_ACTIVA'):
         enc.append('ciudadanos')
     return enc
+
+
+def encuestas_respondidas_invitado():
+    """Encuestas que el invitado ya contestó: las de esta sesión más las
+    que ya tenía guardadas por su celular (si volvió a entrar)."""
+    return {b['encuesta'] for b in session.get('mis_respuestas', [])} | set(session.get('respondidas_previas', []))
+
+
+def encuestas_disponibles_invitado(jornada, respondidas):
+    """Encuestas activas que el invitado puede contestar ahora. El Quiz
+    no se abre hasta que el Presaber esté contestado (si la jornada lo incluye)."""
+    disp = [e for e in encuestas_activas_jornada(jornada) if e not in respondidas]
+    if 'presaber' in encuestas_de_jornada(jornada) and 'presaber' not in respondidas:
+        disp = [e for e in disp if e != 'quiz']
+    return disp
 
 def primera_encuesta_url(jornada):
     """URL de la primera encuesta ACTIVA en este momento."""
@@ -126,20 +141,22 @@ def siguiente_paso_invitado(encuesta_recien_completada):
     id_jornada = session.get('invitado_jornada_id')
     if token and id_jornada:
         marcar_encuesta_respondida_dispositivo(token, id_jornada, encuesta_recien_completada)
+    celular = session.get('celular')
+    if celular and id_jornada:
+        marcar_respondida_celular(celular, id_jornada, encuesta_recien_completada)
 
     pendientes = session.get('pendientes_jornada', [])
     if encuesta_recien_completada in pendientes:
         pendientes = [e for e in pendientes if e != encuesta_recien_completada]
 
     jornada_actual = get_jornada_activa()
-    ya_respondidas = {b['encuesta'] for b in session.get('mis_respuestas', [])}
+    ya_respondidas = encuestas_respondidas_invitado() | {encuesta_recien_completada}
 
     if not pendientes:
         # Revisar si el admin activó alguna encuesta nueva mientras
         # el invitado estaba respondiendo (ej: activó Quiz a mitad
         # de la jornada). Solo se piden las que aún no respondió.
-        activas_ahora = encuestas_activas_jornada(jornada_actual)
-        pendientes = [e for e in activas_ahora if e not in ya_respondidas]
+        pendientes = encuestas_disponibles_invitado(jornada_actual, ya_respondidas)
 
     session['pendientes_jornada'] = pendientes
 
@@ -249,6 +266,73 @@ def marcar_encuesta_respondida_dispositivo(token, id_jornada, nombre_encuesta):
 
 
 # ---------------------------------------------------------
+# Avance por celular (la persona se identifica con su celular;
+# la cookie del dispositivo queda solo para el monitoreo)
+# ---------------------------------------------------------
+_TABLAS_CELULAR_OK = False
+
+def asegurar_tablas_celular():
+    """Crea (una sola vez por proceso) la tabla de avance por celular y la
+    columna CELULAR en dispositivos_jornada."""
+    global _TABLAS_CELULAR_OK
+    if _TABLAS_CELULAR_OK:
+        return
+    conn = get_connection()
+    with conn.cursor() as cur:
+        cur.execute("ALTER TABLE dispositivos_jornada ADD COLUMN IF NOT EXISTS CELULAR VARCHAR(15)")
+        cur.execute(
+            "CREATE TABLE IF NOT EXISTS avance_celular ("
+            "ID SERIAL PRIMARY KEY, ID_JORNADA INT NOT NULL, CELULAR VARCHAR(15) NOT NULL, "
+            "RESPONDIDAS VARCHAR(255) DEFAULT '', "
+            "ULTIMA_ACTIVIDAD TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+            "UNIQUE (ID_JORNADA, CELULAR))"
+        )
+    conn.commit()
+    conn.close()
+    _TABLAS_CELULAR_OK = True
+
+
+def normalizar_celular(valor):
+    """Deja solo dígitos (quita espacios, guiones y +57). Devuelve un celular
+    colombiano de 10 dígitos que empieza por 3, o None si no es válido."""
+    d = ''.join(ch for ch in (valor or '') if ch.isdigit())
+    if len(d) == 12 and d.startswith('57'):
+        d = d[2:]
+    if len(d) == 10 and d.startswith('3'):
+        return d
+    return None
+
+
+def obtener_respondidas_celular(celular, id_jornada):
+    """Conjunto de encuestas que este celular ya contestó en la jornada."""
+    conn = get_connection()
+    with conn.cursor() as cur:
+        cur.execute("SELECT RESPONDIDAS FROM avance_celular WHERE ID_JORNADA=%s AND CELULAR=%s",
+                    (id_jornada, celular))
+        row = cur.fetchone()
+    conn.close()
+    r = set(row['RESPONDIDAS'].split(',')) if row and row['RESPONDIDAS'] else set()
+    r.discard('')
+    return r
+
+
+def marcar_respondida_celular(celular, id_jornada, nombre_encuesta):
+    """Suma la encuesta a lo que este celular ya contestó en la jornada."""
+    r = obtener_respondidas_celular(celular, id_jornada)
+    r.add(nombre_encuesta)
+    conn = get_connection()
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO avance_celular (ID_JORNADA, CELULAR, RESPONDIDAS) VALUES (%s,%s,%s) "
+            "ON CONFLICT (ID_JORNADA, CELULAR) DO UPDATE SET RESPONDIDAS=EXCLUDED.RESPONDIDAS, "
+            "ULTIMA_ACTIVIDAD=CURRENT_TIMESTAMP",
+            (id_jornada, celular, ','.join(sorted(r)))
+        )
+    conn.commit()
+    conn.close()
+
+
+# ---------------------------------------------------------
 # LOGIN UNIFICADO
 # ---------------------------------------------------------
 @app.route('/', methods=['GET', 'POST'])
@@ -275,9 +359,10 @@ def login():
                 return redirect(url_for('menu'))
             flash('Usuario o contraseña incorrectos')
 
-        # --- Invitado por PIN ---
+        # --- Invitado por PIN + celular ---
         elif tipo == 'pin':
             pin = request.form.get('pin', '').strip()
+            celular = normalizar_celular(request.form.get('celular'))
             conn = get_connection()
             with conn.cursor() as cur:
                 cur.execute(
@@ -291,32 +376,46 @@ def login():
                 flash('PIN incorrecto o jornada no activa')
                 return render_template('login.html')
 
+            if not celular:
+                flash('Escribe un número de celular válido de 10 dígitos (ej: 3001234567).')
+                return render_template('login.html')
+
             id_jornada = jornada['ID_JORNADA']
             token, es_nuevo = obtener_o_crear_device_token()
-            registro = consultar_dispositivo_jornada(token, id_jornada)
-
-            # Si este dispositivo ya completó TODAS las encuestas de
-            # esta jornada, se bloquea un nuevo intento.
-            if registro and registro.get('COMPLETADO'):
-                flash('Este dispositivo ya completó las encuestas de esta jornada. No es posible volver a contestar.')
-                resp = make_response(render_template('login.html'))
-                if es_nuevo:
-                    resp.set_cookie(COOKIE_DISPOSITIVO, token,
-                        max_age=COOKIE_DURACION_DIAS * 86400, httponly=True, samesite='Lax')
-                return resp
 
             enc_activas = encuestas_activas_jornada(jornada)
             if not enc_activas:
                 flash('Aún no hay ninguna encuesta habilitada para esta jornada. Por favor espera a que el administrador la active.')
                 return render_template('login.html')
 
-            # Ya respondidas por este dispositivo (si venía retomando tras perder conexión)
-            ya_respondidas = set()
-            if registro and registro.get('RESPONDIDAS'):
-                ya_respondidas = set(registro['RESPONDIDAS'].split(','))
-                ya_respondidas.discard('')
+            asegurar_tablas_celular()
+            # Lo que esta persona ya contestó (por su celular, desde cualquier equipo)
+            ya_respondidas = obtener_respondidas_celular(celular, id_jornada)
 
             registrar_dispositivo_jornada(token, id_jornada)
+            conn = get_connection()
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE dispositivos_jornada SET CELULAR=%s, ULTIMA_ACTIVIDAD=CURRENT_TIMESTAMP "
+                    "WHERE DISPOSITIVO_TOKEN=%s AND ID_JORNADA=%s",
+                    (celular, token, id_jornada)
+                )
+            conn.commit()
+            conn.close()
+
+            pendientes = encuestas_disponibles_invitado(jornada, ya_respondidas)
+            faltan_por_activar = [e for e in encuestas_de_jornada(jornada) if e not in ya_respondidas]
+
+            def poner_cookie(resp):
+                if es_nuevo:
+                    resp.set_cookie(COOKIE_DISPOSITIVO, token,
+                        max_age=COOKIE_DURACION_DIAS * 86400, httponly=True, samesite='Lax')
+                return resp
+
+            # Ya contestó todo lo que incluye la jornada: no hay nada más que hacer
+            if not pendientes and not faltan_por_activar:
+                flash('Ya completaste todas las encuestas de esta jornada. ¡Gracias por participar!')
+                return poner_cookie(make_response(render_template('login.html')))
 
             session.clear()
             session['invitado_jornada_id'] = id_jornada
@@ -324,19 +423,17 @@ def login():
             session['rol'] = 0
             session['jornada_nombre'] = jornada['NOMBRE']
             session['device_token'] = token
+            session['celular'] = celular
+            session['respondidas_previas'] = sorted(ya_respondidas)
             session['encuestas_jornada'] = enc_activas
-            # Solo quedan pendientes las que aún no había respondido este dispositivo
-            pendientes = [e for e in enc_activas if e not in ya_respondidas]
             session['pendientes_jornada'] = pendientes
 
             if ya_respondidas:
-                flash('Hemos detectado respuestas previas de este dispositivo. Continuando donde lo dejaste.')
+                flash('Te reconocimos por tu celular. Continuando donde lo dejaste.')
 
-            resp = make_response(redirect(primera_encuesta_url(jornada) if pendientes else url_for('resumen_invitado')))
-            if es_nuevo:
-                resp.set_cookie(COOKIE_DISPOSITIVO, token,
-                    max_age=COOKIE_DURACION_DIAS * 86400, httponly=True, samesite='Lax')
-            return resp
+            # Sin pendientes ahora: pantalla de espera (menu) hasta que el admin active la siguiente
+            destino = url_de_encuesta(pendientes[0]) if pendientes else url_for('menu')
+            return poner_cookie(make_response(redirect(destino)))
 
     return render_template('login.html')
 
@@ -356,8 +453,8 @@ def menu():
     jornada = get_jornada_activa()
     if session.get('rol') == 0:
         activas = encuestas_activas_jornada(jornada)
-        ya_respondidas = {b['encuesta'] for b in session.get('mis_respuestas', [])}
-        pendientes_activas = [e for e in activas if e not in ya_respondidas]
+        ya_respondidas = encuestas_respondidas_invitado()
+        pendientes_activas = encuestas_disponibles_invitado(jornada, ya_respondidas)
 
         # Si ya hay una encuesta activa que el invitado no ha respondido,
         # que la responda directamente (no debería llegar aquí normalmente,
@@ -558,8 +655,14 @@ def jornadas_desbloquear_dispositivo(id_jornada, id_dispositivo):
     """Permite al admin reiniciar el estado de un dispositivo específico
     para que pueda volver a contestar las encuestas de esta jornada
     (útil cuando se usa una sola tablet/celular para varias personas)."""
+    asegurar_tablas_celular()
     conn = get_connection()
     with conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM avance_celular WHERE ID_JORNADA=%s AND CELULAR="
+            "(SELECT CELULAR FROM dispositivos_jornada WHERE ID=%s AND ID_JORNADA=%s)",
+            (id_jornada, id_dispositivo, id_jornada)
+        )
         cur.execute(
             "UPDATE dispositivos_jornada SET RESPONDIDAS='', COMPLETADO=FALSE "
             "WHERE ID=%s AND ID_JORNADA=%s",
@@ -1319,6 +1422,15 @@ def preguntas():
     if encuesta_bloqueada_para_invitado('quiz', jornada):
         conn.close()
         flash('Esta encuesta aún no ha sido habilitada por el administrador.')
+        return redirect(url_for('menu'))
+
+    # El invitado debe contestar primero el Presaber
+    if (session.get('rol') == 0 and 'presaber' in encuestas_de_jornada(jornada)
+            and 'presaber' not in encuestas_respondidas_invitado()):
+        conn.close()
+        flash('Primero debes completar el Presaber.')
+        if 'presaber' in encuestas_activas_jornada(jornada):
+            return redirect(url_for('presaber'))
         return redirect(url_for('menu'))
 
     if request.method == 'POST':
