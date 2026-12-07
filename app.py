@@ -808,6 +808,26 @@ def jornadas_informe_final():
     return r
 
 
+@app.route('/jornadas/informe_final_prueba')
+@login_required
+@admin_required
+def jornadas_informe_final_prueba():
+    """Version de prueba del informe final (barras SI/NO por pregunta, % de error,
+    tortas por organismo). El informe final original no se toca."""
+    from informe_word_prueba import cargar_datos, generar_informe_word
+    anio = request.args.get('anio', type=int)
+    conn = get_connection()
+    try:
+        datos = cargar_datos(conn, anio)
+    finally:
+        conn.close()
+    doc = generar_informe_word(datos)
+    r = make_response(doc)
+    r.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    r.headers['Content-Disposition'] = 'attachment; filename=prueba_informe_final_%s.docx' % (anio or 'todas_las_jornadas')
+    return r
+
+
 @app.route('/jornadas/<int:id_jornada>/asistentes', methods=['POST'])
 @login_required
 @admin_required
