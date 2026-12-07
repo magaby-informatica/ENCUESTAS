@@ -668,6 +668,8 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
     doc.add_heading('5.1 Preguntas del formulario', 2)
     for q, t in PRESABER_TEXTO.items():
         _parrafo(doc, '• ' + t, tam=9.5, despues=2)
+    _parrafo(doc, 'Las ocho conductas corresponden a faltas disciplinarias; por tanto, la respuesta correcta es SI '
+                  '(acierto) y la respuesta NO se cuenta como error.', tam=9.5)
     doc.add_heading('5.2 Resultado general', 2)
     tot = _tot_presaber(datos)
     etiquetas, valores, filas = [], [], []
@@ -675,25 +677,25 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
         si, no = tot[q]
         tt = si + no
         etiquetas.append(PRESABER_CORTO[q])
-        valores.append(_pct(si, tt))
+        valores.append(_pct(no, tt))
         filas.append([PRESABER_TEXTO[q], _n(tt), _n(si), _n(no), _fp(_pct(si, tt)), _fp(_pct(no, tt))])
-    tabla(doc, ['Pregunta', 'Respuestas', 'SI', 'NO', '% SI', '% NO'], filas,
-          [7.2, 2.0, 1.6, 1.6, 2.3, 2.3], tam=8, sombrear=lambda f, c, v: _azul(v) if c == 4 else None)
+    tabla(doc, ['Pregunta', 'Respuestas', 'Aciertos (SI)', 'Errores (NO)', '% acierto', '% error'], filas,
+          [6.2, 1.8, 2.2, 2.2, 2.3, 2.3], tam=8, sombrear=lambda f, c, v: _azul(v) if c == 5 else None)
     doc.add_paragraph()
     if sum(valores) > 0:
         _imagen(doc, barras_png(etiquetas, valores), 16)
-        _parrafo(doc, 'Porcentaje de respuestas SI por conducta (Pre saber).', tam=8.5, alin='c')
+        _parrafo(doc, 'Porcentaje de respuestas erradas (NO) por conducta (Pre saber).', tam=8.5, alin='c')
     mayor = max(range(8), key=lambda i: valores[i])
     menor = min(range(8), key=lambda i: valores[i])
     if n_pres:
         _parrafo(doc,
-                 'Mayor porcentaje de SI: «%s» (%s). Menor porcentaje de SI: «%s» (%s).'
+                 'Mayor porcentaje de error: «%s» (%s). Menor porcentaje de error: «%s» (%s).'
                  % (etiquetas[mayor], _fp(valores[mayor]), etiquetas[menor], _fp(valores[menor])), alin='j')
     _placeholder(doc, 'Análisis de los resultados generales del Pre saber y recomendaciones')
 
-    doc.add_heading('5.3 Respuestas SI y NO por organismo y pregunta', 2)
-    _parrafo(doc, 'Se muestra el número de cuestionarios (n) y la cantidad y el porcentaje de respuestas SI y NO de cada '
-                  'organismo o institución educativa. Mientras más oscuro el azul, mayor el porcentaje de SI.', tam=9.5)
+    doc.add_heading('5.3 Aciertos y errores por organismo y pregunta', 2)
+    _parrafo(doc, 'Se muestra el número de cuestionarios (n) y la cantidad y el porcentaje de aciertos (SI) y errores (NO) '
+                  'de cada organismo o institución educativa. Mientras más oscuro el azul, mayor el porcentaje de error.', tam=9.5)
     for q, t in PRESABER_TEXTO.items():
         doc.add_heading(t, 3)
         filas = []
@@ -706,9 +708,9 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
         if not filas:
             _parrafo(doc, 'Sin respuestas registradas.', tam=9)
             continue
-        tabla(doc, ['Organismo / Institución educativa', 'n', 'SI', 'NO', '% SI', '% NO'], filas,
-              [8.0, 1.5, 1.8, 1.8, 1.9, 1.9], ['l', 'c', 'c', 'c', 'c', 'c'], 8.5,
-              lambda f, c, v: _azul(v) if c == 4 else None)
+        tabla(doc, ['Organismo / Institución educativa', 'n', 'Aciertos (SI)', 'Errores (NO)', '% acierto', '% error'], filas,
+              [6.6, 1.2, 2.3, 2.3, 2.3, 2.3], ['l', 'c', 'c', 'c', 'c', 'c'], 8.5,
+              lambda f, c, v: _azul(v) if c == 5 else None)
         _placeholder(doc, 'Análisis: ' + PRESABER_CORTO[q])
     doc.add_heading('5.4 Análisis general y recomendaciones del Pre saber', 2)
     _placeholder(doc, 'Introducción, conclusiones y recomendaciones del Departamento sobre el Pre saber')
@@ -776,9 +778,9 @@ def generar_informe_word(datos, titulo_proyecto='FORTALECIMIENTO DE LA GESTIÓN 
             si, no = u['q'][q]
             tt = si + no
             filas.append([PRESABER_TEXTO[q], _n(si), _n(no), _fp(_pct(si, tt)), _fp(_pct(no, tt))])
-        tabla(doc, ['Pregunta', 'SI', 'NO', '% SI', '% NO'], filas,
-              [8.6, 1.6, 1.6, 2.6, 2.6], tam=8,
-              sombrear=lambda f, c, v: _azul(v) if c == 3 else None)
+        tabla(doc, ['Pregunta', 'Aciertos (SI)', 'Errores (NO)', '% acierto', '% error'], filas,
+              [7.6, 2.1, 2.1, 2.6, 2.6], tam=8,
+              sombrear=lambda f, c, v: _azul(v) if c == 4 else None)
 
     _salto(doc)
     doc.add_heading('Anexo N.º 3: Quiz de servidores públicos por organismo', 1)
